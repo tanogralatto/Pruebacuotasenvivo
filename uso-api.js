@@ -10,7 +10,7 @@ const FLUSH_MS = 30 * 60 * 1000;
 // apps que usan la misma clave. Días en UTC, como el cupo diario de API-Football.
 const REPORT_URL = 'https://replica-futbol-sync.tanogralatto.workers.dev/usage-report';
 // Nombre con el que cada página informa su consumo (Data Lab los muestra por separado).
-const REPORT_APP = { v2: 'escaner', alpha: 'alpha', ia: 'ia' };
+const REPORT_APP = { v2: 'escaner', alpha: 'alpha' };
 let report = {}, reportApp = 'cuotas';
 function sendReport() {
   if (!Object.keys(report).length) return;
