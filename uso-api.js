@@ -9,10 +9,12 @@ const FLUSH_MS = 30 * 60 * 1000;
 // Además se envía el conteo al panel «Accesos» de Fútbol Data Lab, que junta el consumo de las
 // apps que usan la misma clave. Días en UTC, como el cupo diario de API-Football.
 const REPORT_URL = 'https://replica-futbol-sync.tanogralatto.workers.dev/usage-report';
-let report = {};
+// Nombre con el que cada página informa su consumo (Data Lab los muestra por separado).
+const REPORT_APP = { v2: 'escaner', alpha: 'alpha', ia: 'ia' };
+let report = {}, reportApp = 'cuotas';
 function sendReport() {
   if (!Object.keys(report).length) return;
-  const body = JSON.stringify({ app: 'cuotas', counts: report });
+  const body = JSON.stringify({ app: reportApp, counts: report });
   report = {};
   try {
     const ok = navigator.sendBeacon && navigator.sendBeacon(REPORT_URL, new Blob([body], { type: 'text/plain' }));
@@ -22,6 +24,7 @@ function sendReport() {
 export const usageDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: TZ });
 
 export function startApiUsage(db, auth, appName) {
+  reportApp = REPORT_APP[appName] || 'cuotas';
   let pending = {}, timer = null;
   async function flush() {
     clearTimeout(timer); timer = null;
