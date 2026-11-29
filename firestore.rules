@@ -90,6 +90,12 @@ service cloud.firestore {
       allow read, write: if tanoOwner();
     }
 
+    // Reinicio del contador del Historial Telegram: lo leen todos los aprobados, lo cambia solo el dueño.
+    match /tanoapp_historial_config/global {
+      allow read: if tanoOwner() || tanoAprobado();
+      allow write: if tanoOwner();
+    }
+
     // Consultas a API-Football por cuenta y día ({día}_{uid}). Cada cuenta anota solo las suyas; el dueño ve todas.
     match /tanoapp_api_uso/{docId} {
       allow read: if tanoOwner()

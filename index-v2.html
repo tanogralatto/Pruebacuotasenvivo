@@ -3194,11 +3194,24 @@ function startAlertHistory(isOwner) {
   if (unsubAlerts) { unsubAlerts(); unsubAlerts = null; }
   if (unsubResets) { unsubResets(); unsubResets = null; }
   // Reinicio del contador por pestaña: las alertas anteriores no se borran, solo dejan de contar.
-  // Se guarda en la configuración del dueño (tanoapp_telegram_config/global → history_reset).
-  const configRef = doc(db, 'tanoapp_telegram_config', 'global');
-  let resets = {};
+  // Se guarda en tanoapp_historial_config/global → history_reset: lo leen todos los usuarios aprobados
+  // (así el reinicio también se ve en las cuentas de los amigos) y solo el dueño lo cambia.
+  // Antes estaba en tanoapp_telegram_config/global, que solo lee el dueño: se copia de ahí una vez.
+  const configRef = doc(db, 'tanoapp_historial_config', 'global');
+  let resets = {}, migrated = false;
   const resetBar = q('#alertResetBar');
-  if (isOwner) unsubResets = onSnapshot(configRef, snap => { resets = (snap.exists() && snap.data().history_reset) || {}; renderHistory(); }, e => console.warn('No se pudo leer el reinicio del historial', e));
+  unsubResets = onSnapshot(configRef, async snap => {
+    resets = (snap.exists() && snap.data().history_reset) || {};
+    renderHistory();
+    if (isOwner && !snap.exists() && !migrated) {
+      migrated = true;
+      try {
+        const old = await getDoc(doc(db, 'tanoapp_telegram_config', 'global'));
+        const prev = old.exists() && old.data().history_reset;
+        if (prev && Object.keys(prev).length) await setDoc(configRef, { history_reset: prev }, { merge: true });
+      } catch (e) { console.warn('No se pudo copiar el reinicio anterior del historial', e); }
+    }
+  }, e => console.warn('No se pudo leer el reinicio del historial', e));
   const tsMs = v => v && typeof v.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : 0;
   const groupName = { favorites: 'Favoritos', aeg: 'AEG', datagol: 'dataGol', vip_legacy: 'VIP anteriores' };
   async function setReset(group, value) {
