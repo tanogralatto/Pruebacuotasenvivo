@@ -44,6 +44,14 @@ service cloud.firestore {
         && request.resource.data.v is string
         && request.resource.data.by == request.auth.uid;
     }
+    // Favoritos compartidos de betpractice (cada uno escribe solo los suyos)
+    match /cuotasreales_compartidos/{key} {
+      allow read: if cuotasRealesHabilitado();
+      allow create, update: if cuotasRealesHabilitado()
+        && request.resource.data.by == request.auth.uid
+        && key.matches(request.auth.uid + '_[0-9]+');
+      allow delete: if cuotasRealesHabilitado() && resource.data.by == request.auth.uid;
+    }
     // ===== fin betpractice =====
 
     // Lista de mails con permiso de ver Alpha. La edita solo el dueño desde ⚙︎ → Compartir.
