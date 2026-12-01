@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Props NBA</title>
+<link rel="icon" type="image/svg+xml" href="favicon-escaner.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Props NBA: cada pick es una tarjeta con la cuota mínima a jugar como número principal. */
+:root{
+  --bg:#ECF0EA;--surface:#F8FAF6;--ink:#15201A;--muted:#586960;--line:#CBD5CA;
+  --accent:#1B6B45;--accent-ink:#FFFFFF;--good:#1B6B45;--mid:#94640A;--bad:#A63B27;--warn-bg:#FBF1DA;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-data:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1612;--surface:#17211B;--ink:#E6EDE7;--muted:#93A398;--line:#2B3A31;
+    --accent:#4CC38A;--accent-ink:#06130C;--good:#4CC38A;--mid:#E0B03A;--bad:#EE7F66;--warn-bg:#2A2412;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1612;--surface:#17211B;--ink:#E6EDE7;--muted:#93A398;--line:#2B3A31;
+  --accent:#4CC38A;--accent-ink:#06130C;--good:#4CC38A;--mid:#E0B03A;--bad:#EE7F66;--warn-bg:#2A2412;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-body)}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+header h1{font:700 30px/1 var(--font-display);letter-spacing:.02em;margin:4px 0 4px;text-transform:uppercase}
+.meta{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin:16px 0 10px}
+.tab{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 10px;border-radius:8px;font:600 15px var(--font-body);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 11px;font:500 13px var(--font-body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{background:var(--warn-bg);border-radius:8px;padding:10px 12px;font-size:13px;margin:0 0 14px}
+.game{font:600 18px var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;display:flex;justify-content:space-between;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.grade{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:700 18px var(--font-display);color:var(--accent-ink);background:var(--good)}
+.grade.B{background:var(--mid)}
+.who{min-width:0}
+.who b{display:block;font-weight:600;overflow-wrap:anywhere}
+.who span{color:var(--muted);font-size:13px}
+.min{text-align:right}
+.min .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.min .v{font:600 24px/1 var(--font-data)}
+.row2{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
+.row2 strong{color:var(--ink);font-family:var(--font-data);font-weight:500}
+.ev{color:var(--good)!important}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;text-transform:uppercase;letter-spacing:.04em}
+.dots{display:inline-flex;gap:2px;vertical-align:middle}
+.dots i{width:8px;height:8px;border-radius:2px;background:var(--line)}
+.dots i.h{background:var(--good)}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font:600 22px var(--font-data)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.n{font-family:var(--font-data);text-align:right;white-space:nowrap}
+.win{color:var(--good)}.loss{color:var(--bad)}
+.scroll{overflow-x:auto}
+h2{font:700 20px var(--font-display);text-transform:uppercase;letter-spacing:.03em;margin:20px 0 8px}
+@media (max-width:520px){.min .v{font-size:21px}.card{grid-template-columns:auto 1fr auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Props NBA</h1>
+    <div class="meta" id="meta">Cargando…</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="hoy">Picks de hoy</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="prueba">Prueba sin plata</button>
+  </div>
+
+  <section id="hoy">
+    <p class="note"><b>Cuota mínima</b> = cuota justa del mercado (20+ casas, sin margen). Si tu casa (Betano, bet365…) paga <b>más</b> que eso en la misma línea, tiene valor. <b>A</b> = confirmada por otra casa y respaldada por los últimos 10 partidos. <b>B</b> = una sola de las dos.</p>
+    <div class="filters" id="fGrade"></div>
+    <div class="filters" id="fMarket"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="prueba" hidden>
+    <p class="note">Se registran todos los picks A y B como si se jugara 1 unidad a la mejor cuota. <b>CLV</b> = cuánto mejor fue la cuota tomada que la cuota justa justo antes del partido: si es positivo seguido, el valor es real aunque haya rachas malas.</p>
+    <div class="stats" id="sum"></div>
+    <h2>Picks registrados</h2>
+    <div id="log"></div>
+  </section>
+</div>
+
+<script>
+const MK = { player_points:'puntos', player_rebounds:'rebotes', player_assists:'asistencias', player_threes:'triples', player_points_rebounds_assists:'PRA (pts+reb+ast)' };
+const MKS = { player_points:'Pts', player_rebounds:'Reb', player_assists:'Ast', player_threes:'Triples', player_points_rebounds_assists:'PRA' };
+const BOOK = { stoiximan:'Stoiximan (grupo Betano)', draftkings:'DraftKings', fanduel:'FanDuel', betmgm:'BetMGM', hardrock:'Hard Rock', bovada:'Bovada',
+  williamhill_it:'William Hill IT', eurobet:'Eurobet', novig:'Novig', prophetx:'ProphetX', kalshi:'Kalshi', polymarket_us:'Polymarket', pinnacle:'Pinnacle',
+  betrivers:'BetRivers', unibet:'Unibet', fanatics:'Fanatics', courtside:'Courtside', thescorebet:'theScore', elabet:'Elabet', sportzino:'Sportzino', snai:'Snai',
+  lottomatica:'Lottomatica', fliff:'Fliff', rebet:'ReBet', tonybet:'TonyBet', eplay24:'Eplay24' };
+const book = k => BOOK[k] || k;
+const f2 = x => x == null ? '—' : x.toFixed(2);
+const pct = x => x == null ? '—' : (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + '%';
+const hora = iso => new Date(iso).toLocaleString('es-AR', { weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', timeZone:'America/Argentina/Buenos_Aires' });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const side = p => (p.side === 'Over' ? 'Más de ' : 'Menos de ') + p.line;
+
+const state = { grade:'AB', market:'all' };
+let DATA = null, LOG = null;
+
+function chips(el, opts, key) {
+  el.innerHTML = opts.map(([v, t]) => `<button class="chip" aria-pressed="${state[key] === v}" data-v="${v}">${t}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; renderHoy(); };
+}
+
+function dots(p) {
+  if (!p.last10) return '<span>sin historial</span>';
+  const v = p.last10.values;
+  const hit = x => p.side === 'Over' ? x > p.line : x < p.line;
+  return `<span class="dots" title="${v.join(', ')}">${v.map(x => `<i class="${hit(x) ? 'h' : ''}"></i>`).join('')}</span> <strong>${p.last10.hits}/${p.last10.games}</strong> <span>(prom. ${p.last10.avg.toFixed(1)})</span>`;
+}
+
+function renderHoy() {
+  chips(document.getElementById('fGrade'), [['A', 'Solo A'], ['AB', 'A y B']], 'grade');
+  const markets = [...new Set(DATA.picks.map(p => p.market))];
+  chips(document.getElementById('fMarket'), [['all', 'Todos']].concat(markets.map(m => [m, MKS[m] || m])), 'market');
+  const picks = DATA.picks.filter(p => state.grade.includes(p.grade) && (state.market === 'all' || p.market === state.market));
+  const list = document.getElementById('list');
+  if (!picks.length) { list.innerHTML = `<div class="empty">No hay picks con estos filtros.<br>Las casas suelen publicar los props el mismo día del partido.</div>`; return; }
+  const byGame = new Map();
+  for (const p of picks) { if (!byGame.has(p.game)) byGame.set(p.game, []); byGame.get(p.game).push(p); }
+  list.innerHTML = [...byGame].map(([g, ps]) => `
+    <div class="game"><span>${esc(g)}</span><span>${hora(ps[0].start)}</span></div>
+    ${ps.map(p => `
+      <div class="card">
+        <div class="grade ${p.grade}">${p.grade}</div>
+        <div class="who"><b>${esc(p.player)}</b><span>${side(p)} ${MK[p.market] || p.market}</span></div>
+        <div class="min"><div class="k">Cuota mínima</div><div class="v">${f2(p.fairOdds)}</div></div>
+        <div class="row2">
+          <span>Mejor: <strong>${f2(p.odds)}</strong> ${esc(book(p.book))}</span>
+          <span>Valor <strong class="ev">${pct(p.ev)}</strong></span>
+          <span>Últ. 10: ${dots(p)}</span>
+          <span class="tag">${p.type === 'cuota' ? 'error de cuota' : 'error de línea'}</span>
+          ${p.confirmed ? '' : '<span class="tag">sola</span>'}
+        </div>
+      </div>`).join('')}`).join('');
+}
+
+function renderPrueba() {
+  const s = (LOG && LOG.summary) || {};
+  const box = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  document.getElementById('sum').innerHTML = ['A', 'B'].map(g => {
+    const x = s[g]; if (!x) return '';
+    return box(`Nivel ${g}: picks`, x.picks) +
+      box(`Nivel ${g}: ganadas`, x.settled ? `${x.wins}/${x.settled}` : '—') +
+      box(`Nivel ${g}: ganancia`, x.settled ? (x.profit >= 0 ? '+' : '') + x.profit.toFixed(2) + ' u' : '—') +
+      box(`Nivel ${g}: ROI`, x.roi == null ? '—' : pct(x.roi)) +
+      box(`Nivel ${g}: CLV prom.`, pct(x.avgClv)) +
+      box(`Nivel ${g}: le ganó al cierre`, x.clvN ? Math.round(100 * x.beatClose / x.clvN) + '%' : '—');
+  }).join('') || '<div class="empty">Todavía no hay picks registrados.</div>';
+  const rows = ((LOG && LOG.entries) || []).slice().sort((a, b) => new Date(b.start) - new Date(a.start) || a.grade.localeCompare(b.grade));
+  const byGame = new Map();
+  for (const e of rows) { if (!byGame.has(e.game)) byGame.set(e.game, []); byGame.get(e.game).push(e); }
+  document.getElementById('log').innerHTML = [...byGame].map(([g, es]) => `
+    <div class="game"><span>${esc(g)}</span><span>${hora(es[0].start)}</span></div>
+    ${es.map(e => {
+      const r = e.result;
+      const res = !r ? 'pendiente' : r.outcome === 'void' ? 'anulada (no jugó)' :
+        `<span class="${r.outcome}">${r.outcome === 'win' ? 'ganó' : r.outcome === 'loss' ? 'perdió' : 'empate'}</span> · hizo ${r.value}`;
+      return `<div class="card">
+        <div class="grade ${e.grade}">${e.grade}</div>
+        <div class="who"><b>${esc(e.player)}</b><span>${side(e)} ${MKS[e.market] || e.market} · ${esc(book(e.book))}</span></div>
+        <div class="min"><div class="k">Tomada</div><div class="v">${f2(e.odds)}</div></div>
+        <div class="row2"><span>Justa al cierre <strong>${f2(e.close && e.close.fairOdds)}</strong></span>
+          <span>CLV <strong>${pct(e.clv)}</strong></span><span>${res}</span></div>
+      </div>`;
+    }).join('')}`).join('');
+}
+
+document.querySelector('.tabs').onclick = e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t === b);
+  document.getElementById('hoy').hidden = b.dataset.tab !== 'hoy';
+  document.getElementById('prueba').hidden = b.dataset.tab !== 'prueba';
+};
+
+(async () => {
+  const get = async f => { try { const r = await fetch(`${f}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch { return null; } };
+  [DATA, LOG] = await Promise.all([get('data/props-nba.json'), get('data/props-nba-log.json')]);
+  if (!DATA) { document.getElementById('meta').textContent = 'No se pudieron cargar los datos.'; return; }
+  document.getElementById('meta').textContent =
+    `Actualizado ${hora(DATA.generatedAt)} · ${DATA.prices.toLocaleString('es-AR')} precios de ${DATA.games.length} partidos · fuente PropLine`;
+  renderHoy(); renderPrueba();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Corre el modelo de player props NBA y actualiza data/props-nba.json y
+# data/props-nba-log.json (prueba sin plata) para props-nba.html.
+# Necesita el secreto PROPLINE_KEY (Settings → Secrets and variables → Actions).
+# Cada 3 horas (~8 corridas/día, dentro de las 1.000 consultas diarias de PropLine).
+# Se puede lanzar a mano desde la pestaña Actions.
+name: Props NBA (PropLine)
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: props-nba
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/props-nba.test.js
+      - run: node scripts/props-nba.js
+        env:
+          PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+      - name: Guardar si cambió
+        run: |
+          git config user.name "tanoapp-bot"
+          git config user.email "tanoapp-bot@users.noreply.github.com"
+          git add data/props-nba.json data/props-nba-log.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Props NBA actualizados (PropLine)"
+          git pull --rebase && git push

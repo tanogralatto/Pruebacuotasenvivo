@@ -67,3 +67,33 @@ const plGames = [{ stats: { minutes: 30, rebounds: 9 } }, { stats: { minutes: 0,
 const hr2 = M.hitRate(plGames, 'player_rebounds', 7.5, 'Over', 10);
 assert.deepEqual([hr2.hits, hr2.games], [1, 2]);
 console.log('OK: hit rate con historial de PropLine.');
+
+// Registro de la prueba sin plata
+const log = { entries: [] };
+const pick = Object.assign({}, cuota, { grade: 'A' });
+M.logPicks(log, [pick, Object.assign({}, pick), Object.assign({}, linea, { grade: 'C' })], now);
+assert.equal(log.entries.length, 1, 'no duplica y no guarda nivel C');
+
+// Cierre: el mercado se movió hacia nuestro lado (Menos 7.5 ahora vale más) -> CLV positivo
+const moved = ev([
+  ['a', [['Over', 7.5, -110], ['Under', 7.5, -110], ['Over', 8.5, 120], ['Under', 8.5, -145]]],
+  ['b', [['Over', 7.5, -110], ['Under', 7.5, -110], ['Over', 8.5, 120], ['Under', 8.5, -145]]],
+  ['c', [['Over', 7.5, -110], ['Under', 7.5, -110]]], ['d', [['Over', 7.5, -110], ['Under', 7.5, -110]]]
+]);
+M.updateClosing(log, M.flattenPropLine(moved, { now }), now);
+assert.equal(log.entries[0].close, null, 'no mide cierre en la misma corrida');
+M.updateClosing(log, M.flattenPropLine(moved, { now }), '2026-12-01T00:30:00Z');
+const e = log.entries[0];
+assert.ok(e.close && e.clv > 0, 'CLV positivo cuando la cuota justa de cierre es menor que la tomada');
+
+// Liquidación con historial PropLine
+assert.equal(M.settleEntry(e, [{ event_id: '1', status: 'final', stats: { minutes: 30, rebounds: 6 } }]).outcome, 'win');
+assert.equal(M.settleEntry(e, [{ event_id: '1', status: 'final', stats: { minutes: 30, rebounds: 9 } }]).profit, -1);
+assert.equal(M.settleEntry(e, [{ event_id: '1', status: 'final', stats: { minutes: 0 } }]).outcome, 'void');
+assert.equal(M.settleEntry(e, [{ event_id: '1', status: 'in_progress', stats: {} }]), null);
+
+e.result = M.settleEntry(e, [{ event_id: '1', status: 'final', stats: { minutes: 30, rebounds: 6 } }]);
+const sum = M.summarize(log).A;
+assert.equal(sum.settled, 1);
+assert.equal(Math.round(sum.profit * 100) / 100, 1.65);
+console.log('OK: registro, CLV de cierre, liquidación y resumen.');

@@ -279,5 +279,85 @@
     return { hits, games: played.length, values: vals, avg: vals.reduce((a, b) => a + b, 0) / vals.length };
   }
 
-  return { DEFAULTS, americanToDecimal, devig, median, isotonicDecreasing, flattenPropLine, buildLadders, fairOver, findValue, hitRate, statValue, minutesPlayed, STAT_FN };
+  /* ---------------- Prueba sin plata (registro de picks) ---------------- */
+
+  const entryId = p => `${p.eventId}|${p.playerKey}|${p.market}|${p.line}|${p.side}`;
+
+  /** Agrega al registro los picks nuevos (A y B). No pisa los que ya estaban. */
+  function logPicks(log, picks, now) {
+    const t = (now ? new Date(now) : new Date()).toISOString();
+    const have = new Set(log.entries.map(e => e.id));
+    for (const p of picks) {
+      if (p.grade !== 'A' && p.grade !== 'B') continue;
+      const id = entryId(p);
+      if (have.has(id)) continue;
+      have.add(id);
+      log.entries.push({
+        id, loggedAt: t, eventId: p.eventId, game: p.game, start: p.start,
+        player: p.player, playerKey: p.playerKey, market: p.market, line: p.line, side: p.side,
+        book: p.book, odds: p.odds, fairOdds: p.fairOdds, ev: p.ev, grade: p.grade, type: p.type,
+        close: null, clv: null, result: null
+      });
+    }
+    return log;
+  }
+
+  /**
+   * Mientras el partido no empezó, guarda la última cuota justa ("cierre").
+   * CLV = cuota tomada / cuota justa de cierre - 1  (positivo = le ganaste al mercado).
+   */
+  function updateClosing(log, rows, now, opts) {
+    const n = now ? new Date(now) : new Date();
+    const ladders = buildLadders(rows, opts);
+    for (const e of log.entries) {
+      if (new Date(e.start) <= n) continue;
+      if (new Date(e.loggedAt) >= n) continue; // recién registrado: el cierre se mide en corridas posteriores
+      const lad = ladders.get(`${e.playerKey}|${e.market}`);
+      if (!lad) continue;
+      const pOver = fairOver(lad, e.line, (opts && opts.maxLineDistance) || DEFAULTS.maxLineDistance);
+      if (pOver == null) continue;
+      const fair = e.side === 'Over' ? pOver : 1 - pOver;
+      const same = rows.find(r => r.playerKey === e.playerKey && r.market === e.market &&
+        r.line === e.line && r.side === e.side && r.book === e.book);
+      e.close = { at: n.toISOString(), fairOdds: 1 / fair, bookOdds: same ? same.odds : null };
+      e.clv = e.odds / e.close.fairOdds - 1;
+    }
+    return log;
+  }
+
+  /** Liquida un pick con el historial del jugador (formato PropLine). */
+  function settleEntry(e, games) {
+    const start = new Date(e.start);
+    const g = games.find(x => String(x.event_id) === String(e.eventId)) ||
+      games.find(x => Math.abs(new Date(x.commence_time) - start) < 12 * 3600e3);
+    if (!g || g.status !== 'final') return null;
+    const mins = g.stats ? Number(g.stats.minutes) : 0;
+    if (!(mins > 0)) return { value: null, outcome: 'void', profit: 0 }; // no jugó: las casas anulan
+    const v = statValue(g, e.market);
+    if (v == null) return null;
+    const win = e.side === 'Over' ? v > e.line : v < e.line;
+    const push = v === e.line;
+    return { value: v, outcome: push ? 'push' : (win ? 'win' : 'loss'), profit: push ? 0 : (win ? e.odds - 1 : -1) };
+  }
+
+  /** Resumen por nivel: apuestas, ganadas, ganancia (en unidades), ROI y CLV promedio. */
+  function summarize(log) {
+    const out = {};
+    for (const e of log.entries) {
+      const s = out[e.grade] || (out[e.grade] = { picks: 0, settled: 0, wins: 0, losses: 0, profit: 0, clvSum: 0, clvN: 0, beatClose: 0 });
+      s.picks++;
+      if (e.clv != null) { s.clvSum += e.clv; s.clvN++; if (e.clv > 0) s.beatClose++; }
+      if (e.result && (e.result.outcome === 'win' || e.result.outcome === 'loss')) {
+        s.settled++; s.profit += e.result.profit;
+        if (e.result.outcome === 'win') s.wins++; else s.losses++;
+      }
+    }
+    for (const s of Object.values(out)) {
+      s.roi = s.settled ? s.profit / s.settled : null;
+      s.avgClv = s.clvN ? s.clvSum / s.clvN : null;
+    }
+    return out;
+  }
+
+  return { DEFAULTS, americanToDecimal, devig, median, isotonicDecreasing, flattenPropLine, buildLadders, fairOver, findValue, hitRate, statValue, minutesPlayed, STAT_FN, entryId, logPicks, updateClosing, settleEntry, summarize };
 });
