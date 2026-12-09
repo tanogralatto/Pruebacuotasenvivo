@@ -2615,7 +2615,7 @@ function showGate(state, extra) {
   if (state === 'checking') { t.textContent = 'TANOapp'; p.textContent = 'Verificando sesión…'; }
   else if (state === 'login') { t.textContent = 'TANOapp'; p.textContent = 'Entrá con tu cuenta de Google. Si es tu primera vez, el dueño tiene que aprobar tu acceso.'; li.classList.remove('hidden'); if (extra) er.textContent = extra; }
   else if (state === 'pending') { t.textContent = 'Acceso pendiente'; p.textContent = 'Tu solicitud fue enviada. Cuando el dueño la apruebe vas a entrar automáticamente; esta pantalla se actualiza sola.'; lo.classList.remove('hidden'); }
-  else if (state === 'blocked') { t.textContent = 'Acceso denegado'; p.textContent = 'El dueño no habilitó esta cuenta.'; lo.classList.remove('hidden'); }
+  else if (state === 'blocked') { t.textContent = 'Estamos en mantenimiento'; p.textContent = 'Estamos haciendo mejoras en la app. Volvemos pronto.'; }
   else { t.textContent = 'TANOapp'; p.textContent = 'No se pudo verificar tu acceso.'; lo.classList.remove('hidden'); er.textContent = extra || ''; }
 }
 
